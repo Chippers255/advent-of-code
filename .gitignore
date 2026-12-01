@@ -33,3 +33,5 @@ go.work.sum
 
 # input files
 *.txt
+# macOS
+.DS_Store
