@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/chippers255/advent-of-code/pkg/solver"
+	"github.com/chippers255/advent-of-code/pkg/util/strutil"
 )
 
 func init() {
@@ -57,6 +58,26 @@ func parseProgram(input []byte) (Program, error) {
 	return Program{Instructions: instructions}, nil
 }
 
+// Reorder returns a copy of the program sorted so the robot travels as far as
+// possible: every instruction for the starting letter first, then the rest of
+// the path in reverse (r, v, b, g, y, o). Each letter after the first is then
+// reached by going almost all the way around the path, and repeats cost a full
+// loop.
+func (p Program) Reorder() Program {
+	order := path[:1] + strutil.Reverse(path[1:])
+
+	counts := map[rune]int{}
+	for _, c := range p.Instructions {
+		counts[c]++
+	}
+
+	var b strings.Builder
+	for _, c := range order {
+		b.WriteString(strings.Repeat(string(c), counts[c]))
+	}
+	return Program{Instructions: b.String()}
+}
+
 // Run executes every instruction in the program on the robot.
 func (p Program) Run(r *Robot) {
 	for _, c := range p.Instructions {
@@ -76,7 +97,15 @@ func (Solver) Part1(ctx solver.Context) (string, error) {
 	return fmt.Sprintf("%d", robot.Traveled), nil
 }
 
-// Part2 solves the second part of the puzzle.
+// Part2 returns the total distance after reordering the program to travel
+// as far as possible.
 func (Solver) Part2(ctx solver.Context) (string, error) {
-	return "", fmt.Errorf("part 2 not implemented yet")
+	program, err := parseProgram(ctx.Input)
+	if err != nil {
+		return "", err
+	}
+
+	robot := &Robot{}
+	program.Reorder().Run(robot)
+	return fmt.Sprintf("%d", robot.Traveled), nil
 }
