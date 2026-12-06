@@ -12,4 +12,5 @@ import (
 	_ "github.com/chippers255/advent-of-code/solutions/2025/day05"
 	_ "github.com/chippers255/advent-of-code/solutions/2026/day01"
 	_ "github.com/chippers255/advent-of-code/solutions/2026/day02"
+	_ "github.com/chippers255/advent-of-code/solutions/2026/day03"
 )
