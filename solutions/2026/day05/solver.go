@@ -136,7 +136,11 @@ func (b Button) Apply(val int) (int, error) {
 	}
 }
 
-func sumReachable(input []byte, maxPresses int) (int, error) {
+const maxFourDigitValue = 9999
+
+// sumReachable sums all distinct values reachable from 0. Negative maxPresses
+// allows unlimited presses; negative maxValue disables the display cap.
+func sumReachable(input []byte, maxPresses, maxValue int) (int, error) {
 	buttons, err := parseButtons(input)
 	if err != nil {
 		return 0, err
@@ -144,13 +148,16 @@ func sumReachable(input []byte, maxPresses int) (int, error) {
 
 	seen := map[int]struct{}{0: {}}
 	frontier := []int{0}
-	for step := 0; step < maxPresses; step++ {
+	for step := 0; maxPresses < 0 || step < maxPresses; step++ {
 		next := make([]int, 0)
 		for _, val := range frontier {
 			for _, btn := range buttons {
 				out, err := btn.Apply(val)
 				if err != nil {
 					return 0, err
+				}
+				if maxValue >= 0 && out > maxValue {
+					continue
 				}
 				if _, ok := seen[out]; !ok {
 					seen[out] = struct{}{}
@@ -173,14 +180,19 @@ func sumReachable(input []byte, maxPresses int) (int, error) {
 
 // Part1 returns the sum of all distinct numbers reachable in at most three presses.
 func (Solver) Part1(ctx solver.Context) (string, error) {
-	sum, err := sumReachable(ctx.Input, 3)
+	sum, err := sumReachable(ctx.Input, 3, -1)
 	if err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("%d", sum), nil
 }
 
-// Part2 solves the second part of the puzzle.
+// Part2 returns the sum of all distinct numbers up to four digits reachable in
+// any number of presses.
 func (Solver) Part2(ctx solver.Context) (string, error) {
-	return "", fmt.Errorf("part 2 not implemented")
+	sum, err := sumReachable(ctx.Input, -1, maxFourDigitValue)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d", sum), nil
 }

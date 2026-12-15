@@ -59,3 +59,17 @@ func TestPart1(t *testing.T) {
 	}
 	t.Logf("Part1 = %s (%s)", got, duration)
 }
+
+func TestPart2(t *testing.T) {
+	s := Solver{}
+	start := time.Now()
+	got, err := s.Part2(solver.Context{Year: 2026, Day: 5, Input: sampleInput, Sample: true})
+	duration := time.Since(start)
+	if err != nil {
+		t.Fatalf("Part2 error: %v", err)
+	}
+	if got != "35332647" {
+		t.Fatalf("Part2 = %s, want %s (%s)", got, "35332647", duration)
+	}
+	t.Logf("Part2 = %s (%s)", got, duration)
+}
