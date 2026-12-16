@@ -32,6 +32,20 @@ func TestPart1(t *testing.T) {
 	t.Logf("Part1 = %s (%s)", got, duration)
 }
 
+func TestPart2(t *testing.T) {
+	s := Solver{}
+	start := time.Now()
+	got, err := s.Part2(solver.Context{Year: 2026, Day: 6, Input: sampleInput, Sample: true})
+	duration := time.Since(start)
+	if err != nil {
+		t.Fatalf("Part2 error: %v", err)
+	}
+	if got != "12,22" {
+		t.Fatalf("Part2 = %s, want %s (%s)", got, "12,22", duration)
+	}
+	t.Logf("Part2 = %s (%s)", got, duration)
+}
+
 // buildSyntheticGrid builds a partial adjacency input starting from an interior
 // node to verify backtracking when the first line is not a corner.
 func buildSyntheticGrid(n int) ([]byte, string) {
