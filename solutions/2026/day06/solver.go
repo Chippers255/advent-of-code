@@ -320,23 +320,31 @@ func (st *gridState) backtrack() bool {
 	return false
 }
 
-func reconstructMiddle(input []byte) (string, error) {
+func reconstructGrid(input []byte) (*gridState, error) {
 	g, err := parseLightGraph(input)
 	if err != nil {
-		return "", err
-	}
-	if g.size%2 == 0 {
-		return "", fmt.Errorf("grid size %d has no unique middle", g.size)
+		return nil, err
 	}
 
 	st := newGridState(g)
 	if !st.backtrack() {
-		return "", fmt.Errorf("failed to reconstruct %dx%d grid", g.size, g.size)
+		return nil, fmt.Errorf("failed to reconstruct %dx%d grid", g.size, g.size)
+	}
+	return st, nil
+}
+
+func reconstructMiddle(input []byte) (string, error) {
+	st, err := reconstructGrid(input)
+	if err != nil {
+		return "", err
+	}
+	if st.graph.size%2 == 0 {
+		return "", fmt.Errorf("grid size %d has no unique middle", st.graph.size)
 	}
 
 	mid := grid.Point{
-		X: st.minX + g.size/2,
-		Y: st.minY + g.size/2,
+		X: st.minX + st.graph.size/2,
+		Y: st.minY + st.graph.size/2,
 	}
 	id, ok := st.cells[mid]
 	if !ok {
@@ -345,12 +353,83 @@ func reconstructMiddle(input []byte) (string, error) {
 	return id, nil
 }
 
+type anchor struct {
+	id  string
+	pos grid.Point
+}
+
+var gridOrientations = []func(grid.Point) grid.Point{
+	func(p grid.Point) grid.Point { return grid.Point{X: p.X, Y: p.Y} },
+	func(p grid.Point) grid.Point { return grid.Point{X: -p.Y, Y: p.X} },
+	func(p grid.Point) grid.Point { return grid.Point{X: -p.X, Y: -p.Y} },
+	func(p grid.Point) grid.Point { return grid.Point{X: p.Y, Y: -p.X} },
+	func(p grid.Point) grid.Point { return grid.Point{X: -p.X, Y: p.Y} },
+	func(p grid.Point) grid.Point { return grid.Point{X: p.Y, Y: p.X} },
+	func(p grid.Point) grid.Point { return grid.Point{X: p.X, Y: -p.Y} },
+	func(p grid.Point) grid.Point { return grid.Point{X: -p.Y, Y: -p.X} },
+}
+
+func locateTarget(input []byte, anchors [3]anchor, targetID string) (grid.Point, error) {
+	st, err := reconstructGrid(input)
+	if err != nil {
+		return grid.Point{}, err
+	}
+
+	var placed [3]grid.Point
+	for i, a := range anchors {
+		p, ok := st.pos[a.id]
+		if !ok {
+			return grid.Point{}, fmt.Errorf("anchor light %q not found in grid", a.id)
+		}
+		placed[i] = p
+	}
+	targetPos, ok := st.pos[targetID]
+	if !ok {
+		return grid.Point{}, fmt.Errorf("target light %q not found in grid", targetID)
+	}
+
+	for _, orient := range gridOrientations {
+		o0 := orient(placed[0])
+		shift := grid.Point{
+			X: anchors[0].pos.X - o0.X,
+			Y: anchors[0].pos.Y - o0.Y,
+		}
+		o1 := orient(placed[1]).Add(shift)
+		o2 := orient(placed[2]).Add(shift)
+		if o1 == anchors[1].pos && o2 == anchors[2].pos {
+			return orient(targetPos).Add(shift), nil
+		}
+	}
+
+	return grid.Point{}, fmt.Errorf("no grid orientation matched anchors %v", anchors)
+}
+
 // Part1 finds the ID of the light in the center of the reconstructed grid.
 func (Solver) Part1(ctx solver.Context) (string, error) {
 	return reconstructMiddle(ctx.Input)
 }
 
-// Part2 solves the second part of the puzzle.
+// Part2 orients the reconstructed grid to match the three anchor lights and
+// returns the coordinates of the target light.
 func (Solver) Part2(ctx solver.Context) (string, error) {
-	return "", fmt.Errorf("part 2 not implemented")
+	anchors := [3]anchor{
+		{id: "1", pos: grid.Point{X: 47, Y: 30}},
+		{id: "2", pos: grid.Point{X: 29, Y: 59}},
+		{id: "3", pos: grid.Point{X: 56, Y: 35}},
+	}
+	targetID := "2026"
+	if ctx.Sample {
+		anchors = [3]anchor{
+			{id: "1", pos: grid.Point{X: 11, Y: 20}},
+			{id: "2", pos: grid.Point{X: 10, Y: 22}},
+			{id: "3", pos: grid.Point{X: 12, Y: 20}},
+		}
+		targetID = "7"
+	}
+
+	pos, err := locateTarget(ctx.Input, anchors, targetID)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d,%d", pos.X, pos.Y), nil
 }
